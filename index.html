@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#6d4df6">
+<title>Organiza+ — Seu dia, resolvido</title>
+<meta name="description" content="Calendário inteligente: feriados do seu estado e cidade automáticos, prioridades, listas de compras que lembram por você e lembretes. Grátis, direto no navegador.">
+<meta property="og:title" content="Organiza+ — Seu dia, resolvido">
+<meta property="og:description" content="Escolha sua cidade e veja seus feriados na hora. Compromissos por prioridade, lista de compras inteligente e lembretes. Experimente grátis.">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#f6f6fb; --panel:#ffffff; --panel2:#f0f0f8; --ink:#1b1d28; --mut:#7a7f92;
+    --line:#e6e7f0; --line2:#d8daea; --head:#ffffff; --sun:#faf6ff;
+    --brand:#6d4df6; --brand2:#9b7bff; --alta:#ef4d4d; --media:#e5a13a; --baixa:#27ae60;
+    --empresa:#0aa2b8; --particular:#27ae60; --financeiro:#e5a13a; --familia:#e0389b; --saude:#7c5cfc; --outro:#8a90a0;
+    --today:#6d4df6; --holbg:#e9e9ef; --holink:#7a4fd0; --shadow:0 10px 34px rgba(30,20,80,.10);
+  }
+  [data-theme=dark]{
+    --bg:#0e1016; --panel:#161922; --panel2:#1d2130; --ink:#eceef6; --mut:#98a0b5;
+    --line:#262b3b; --line2:#333a4e; --head:#12141c; --sun:#181528;
+    --holbg:#c9ced9; --holink:#5b3fb0; --shadow:0 12px 40px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:'Segoe UI Variable','Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);
+       display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit}
+
+  /* ===== TOPO ===== */
+  .top{background:var(--head);border-bottom:1px solid var(--line);display:flex;align-items:center;
+       gap:12px;padding:10px 16px;flex-shrink:0;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:9px}
+  .logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));
+       display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;box-shadow:0 4px 14px rgba(109,77,246,.35)}
+  .logo b{font-size:18px;letter-spacing:.2px}
+  .logo b i{color:var(--brand);font-style:normal}
+  .logo span{display:block;font-size:9.5px;color:var(--mut);letter-spacing:1.8px;text-transform:uppercase;line-height:1}
+  .nav{display:flex;align-items:center;gap:7px}
+  .nav button,.iconbtn{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);min-width:34px;height:34px;
+       border-radius:9px;font-size:16px;cursor:pointer;transition:.15s;display:grid;place-items:center;padding:0 8px}
+  .nav button:hover,.iconbtn:hover{border-color:var(--brand);color:var(--brand)}
+  .period select{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);font-size:14px;font-weight:700;
+       cursor:pointer;outline:none;padding:7px 8px;border-radius:9px}
+  .chip-loc{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line2);
+       border-radius:20px;padding:6px 12px;font-size:12px;color:var(--mut);cursor:pointer;font-weight:600}
+  .chip-loc:hover{border-color:var(--brand)}
+  .chip-loc b{color:var(--ink)}
+  .spacer{flex:1}
+  .legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--mut)}
+  .lg{display:flex;align-items:center;gap:4px}
+  .lg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+
+  /* ===== CABEÇALHO DIAS ===== */
+  .week-head{display:grid;grid-template-columns:repeat(7,1fr);background:var(--head);border-bottom:1px solid var(--line);flex-shrink:0}
+  .wh{padding:8px 10px;border-right:1px solid var(--line);font-size:11.5px;font-weight:700;letter-spacing:.5px;color:var(--mut)}
+  .wh:last-child{border-right:none}
+  .wh.sun{color:var(--familia)}
+
+  /* ===== GRID DESKTOP ===== */
+  .grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;background:var(--line);gap:1px;overflow:hidden}
+  .cell{background:var(--panel);padding:5px 6px 6px;display:flex;flex-direction:column;gap:4px;overflow:hidden;cursor:pointer;transition:background .12s;position:relative}
+  .cell:hover{background:var(--panel2)}
+  .cell.sun{background:var(--sun)}
+  .cell.blank{background:var(--bg);cursor:default}
+  .cell.today{box-shadow:inset 0 0 0 2px var(--today)}
+  .cell.holiday{background:var(--holbg)}
+  .cell.holiday .daynum{background:#fff;color:#1b1d28;border-color:#b9bfce}
+  .chead{display:flex;align-items:center;justify-content:space-between}
+  .daynum{min-width:24px;height:24px;padding:0 5px;border-radius:7px;background:var(--panel2);border:1px solid var(--line2);
+       display:grid;place-items:center;font-size:12.5px;font-weight:700}
+  .cell.today .daynum{background:var(--today);border-color:var(--today);color:#fff}
+  .hol{font-size:9.5px;font-weight:800;color:var(--holink);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tasks{display:flex;flex-direction:column;gap:3px;overflow:hidden}
+  .task{display:flex;align-items:center;gap:5px;background:var(--panel2);border-left:3px solid var(--mut);border-radius:5px;
+       padding:2px 6px;font-size:11px;line-height:1.3;overflow:hidden}
+  .cell.holiday .task{background:rgba(255,255,255,.75)}
+  .task .ttxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .task .th{font-size:9px;color:var(--mut);font-weight:700}
+  .task.done{opacity:.45}.task.done .ttxt{text-decoration:line-through}
+  .task.p-alta{border-left-color:var(--alta)}.task.p-media{border-left-color:var(--media)}.task.p-baixa{border-left-color:var(--baixa)}
+  .more{font-size:10px;color:var(--mut)}
+
+  /* ===== LISTA MOBILE ===== */
+  .mlist{display:none;flex:1;overflow-y:auto;padding:10px 12px 90px;flex-direction:column;gap:8px}
+  .mday{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
+  .mday.holiday{background:var(--holbg)}
+  .mday.today{border:2px solid var(--today)}
+  .mday .mh{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .mday .mnum{width:38px;height:38px;border-radius:11px;background:var(--panel2);display:grid;place-items:center;font-weight:800;font-size:16px;flex-shrink:0}
+  .mday.today .mnum{background:var(--today);color:#fff}
+  .mday .mwd{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.8px}
+  .mday .mhol{font-size:11px;color:var(--holink);font-weight:800}
+  .mday .task{font-size:13px;padding:6px 8px;margin-top:4px}
+  .fab{display:none;position:fixed;right:18px;bottom:18px;z-index:30;width:56px;height:56px;border-radius:50%;border:none;
+       background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-size:26px;box-shadow:0 10px 26px rgba(109,77,246,.45);cursor:pointer}
+  .cdots{display:none;flex-wrap:wrap;gap:3px;padding:1px 1px;align-items:center}
+  .cdots i{width:7px;height:7px;border-radius:50%}
+  .cdots b{font-size:8.5px;color:var(--mut);font-weight:800}
+  .btnview{display:none}
+  @media(max-width:760px){
+    .legend{display:none}
+    .top{padding:8px 10px;gap:8px}
+    .fab{display:grid;place-items:center}
+    .btnview{display:grid}
+    /* padrão no celular = MÊS TODO compacto; toggle p/ lista */
+    .mlist{display:none}
+    body[data-view=lista] .grid,body[data-view=lista] .week-head{display:none}
+    body[data-view=lista] .mlist{display:flex}
+    .wh{padding:5px 2px;font-size:9px;text-align:center}
+    .cell{padding:3px 3px 4px;gap:2px}
+    .daynum{min-width:20px;height:20px;font-size:11px;border-radius:6px;padding:0 4px}
+    .tasks,.more{display:none}
+    .cdots{display:flex}
+    .hol{font-size:7.5px;font-weight:800}
+  }
+
+  /* ===== DRAWER / BOTTOM SHEET ===== */
+  .scrim{position:fixed;inset:0;background:rgba(10,8,25,.45);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:.2s;z-index:40}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;height:100dvh;width:430px;max-width:100vw;background:var(--panel);border-left:1px solid var(--line2);
+       transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);z-index:50;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+  .drawer.on{transform:translateX(0)}
+  @media(max-width:760px){
+    .drawer{top:auto;bottom:0;right:0;left:0;width:100%;height:86dvh;border-left:none;border-top:1px solid var(--line2);
+       border-radius:18px 18px 0 0;transform:translateY(105%)}
+    .drawer.on{transform:translateY(0)}
+  }
+  .dhead{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between}
+  .dhead .dt{font-size:19px;font-weight:800}
+  .dhead .ds{font-size:12px;color:var(--mut);text-transform:capitalize;margin-top:2px}
+  .dhead .dh{font-size:11.5px;color:var(--holink);font-weight:800;margin-top:3px}
+  .dclose{background:var(--panel2);border:1px solid var(--line2);color:var(--mut);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:16px}
+  .dbody{flex:1;overflow-y:auto;padding:14px 18px}
+  .addbox{background:var(--panel2);border:1px solid var(--line2);border-radius:14px;padding:12px;margin-bottom:14px}
+  .addbox.editing{border-color:var(--media);box-shadow:0 0 0 2px rgba(229,161,58,.25)}
+  .addbox input[type=text]{width:100%;background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:10px;padding:11px 12px;font-size:14px;outline:none}
+  .addbox input[type=text]:focus{border-color:var(--brand)}
+  .row{display:flex;gap:8px;margin-top:9px;align-items:center}
+  .seg{display:flex;gap:4px;flex:1}
+  .seg button{flex:1;background:var(--panel);border:1px solid var(--line2);color:var(--mut);border-radius:8px;padding:8px 4px;font-size:11px;cursor:pointer;font-weight:700;transition:.12s}
+  .seg button.on{color:#fff}
+  .seg.prio button[data-v=alta].on{background:var(--alta);border-color:var(--alta)}
+  .seg.prio button[data-v=media].on{background:var(--media);border-color:var(--media)}
+  .seg.prio button[data-v=baixa].on{background:var(--baixa);border-color:var(--baixa)}
+  .hora-inp{background:var(--panel);border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:7px 8px;font-size:13px;outline:none;width:92px}
+  .catsel{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .catsel button{background:var(--panel);border:1px solid var(--line2);color:var(--mut);border-radius:20px;padding:6px 11px;font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:6px;font-weight:700}
+  .catsel button.on{color:#fff;border-color:transparent}
+  .addbtn{width:100%;margin-top:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;color:#fff;border-radius:10px;padding:12px;font-size:14px;font-weight:800;cursor:pointer;letter-spacing:.2px}
+  .cancelbtn{width:100%;margin-top:7px;background:transparent;border:1px solid var(--line2);color:var(--mut);border-radius:10px;padding:9px;font-size:12px;font-weight:700;cursor:pointer}
+  .smartchip{margin-top:9px;display:none;align-items:center;gap:8px;background:rgba(39,174,96,.12);border:1px dashed var(--baixa);
+       border-radius:10px;padding:8px 11px;font-size:12px;color:var(--baixa);font-weight:700;cursor:pointer}
+  .smartchip.on{display:flex}
+  .dlist{display:flex;flex-direction:column;gap:8px}
+  .di{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:12px;padding:10px 11px;display:flex;align-items:flex-start;gap:9px}
+  .di.p-alta{border-left-color:var(--alta)}.di.p-media{border-left-color:var(--media)}.di.p-baixa{border-left-color:var(--baixa)}
+  .di.done{opacity:.5}
+  .chk{width:21px;height:21px;border-radius:7px;border:2px solid var(--line2);flex-shrink:0;cursor:pointer;display:grid;place-items:center;font-size:12px;color:transparent;margin-top:1px}
+  .di.done .chk{background:var(--baixa);border-color:var(--baixa);color:#fff}
+  .dii{flex:1;min-width:0}
+  .dii .dx{font-size:14px;line-height:1.3;word-break:break-word;font-weight:600}
+  .di.done .dx{text-decoration:line-through}
+  .dtags{display:flex;gap:6px;margin-top:5px;align-items:center;flex-wrap:wrap}
+  .tag{font-size:10px;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:.2px}
+  .tag.prio{background:transparent;border:1px solid}
+  .tag.lista{background:rgba(39,174,96,.14);color:var(--baixa);cursor:pointer}
+  .tag.hora{background:var(--panel);border:1px solid var(--line2);color:var(--mut)}
+  .acts{display:flex;flex-direction:column;gap:2px}
+  .acts button{background:transparent;border:none;color:var(--mut);cursor:pointer;font-size:13px;width:26px;height:22px;border-radius:6px}
+  .acts button:hover{color:var(--brand);background:var(--panel)}
+  .empty{text-align:center;color:var(--mut);font-size:13px;padding:24px 10px}
+  .dfoot{padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px}
+  .wabtn{flex:1;background:#25d366;border:none;color:#fff;border-radius:10px;padding:11px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+
+  /* ===== MODAIS ===== */
+  .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+  .modal.on{display:flex}
+  .mcard{background:var(--panel);border:1px solid var(--line2);border-radius:18px;box-shadow:var(--shadow);width:100%;max-width:440px;max-height:92dvh;overflow-y:auto;padding:22px}
+  .mcard h2{font-size:19px;margin-bottom:4px}
+  .mcard .sub{font-size:12.5px;color:var(--mut);margin-bottom:14px;line-height:1.45}
+  .field{margin-bottom:11px}
+  .field label{display:block;font-size:11px;font-weight:800;color:var(--mut);letter-spacing:.6px;text-transform:uppercase;margin-bottom:5px}
+  .field input,.field select{width:100%;background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:10px;padding:11px 12px;font-size:14px;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--brand)}
+  .mbtn{width:100%;margin-top:8px;background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;color:#fff;border-radius:11px;padding:13px;font-size:14.5px;font-weight:800;cursor:pointer}
+  .mghost{width:100%;margin-top:7px;background:transparent;border:1px solid var(--line2);color:var(--mut);border-radius:11px;padding:10px;font-size:12.5px;font-weight:700;cursor:pointer}
+  .litem{display:flex;align-items:center;gap:9px;padding:7px 4px;border-bottom:1px solid var(--line)}
+  .litem input[type=checkbox]{width:18px;height:18px;accent-color:var(--baixa)}
+  .litem span{flex:1;font-size:14px}
+  .litem.done span{text-decoration:line-through;opacity:.5}
+  .litem button{background:none;border:none;color:var(--mut);cursor:pointer;font-size:14px}
+  .laddrow{display:flex;gap:7px;margin:10px 0}
+  .laddrow input{flex:1;background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:9px 11px;font-size:13.5px;outline:none}
+  .laddrow button{background:var(--brand);border:none;color:#fff;border-radius:9px;width:40px;font-size:18px;cursor:pointer}
+
+  .tip{position:fixed;z-index:70;max-width:290px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;
+       padding:10px 13px;box-shadow:var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s}
+  .tip.on{opacity:1}
+  .tip .tn{font-weight:800;font-size:13px;margin-bottom:2px}
+  .tip .tr{color:var(--brand);font-size:11px;font-weight:800;letter-spacing:.3px;margin-bottom:4px}
+  .tip .td{color:var(--mut);font-size:11.5px;line-height:1.4}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);
+       padding:11px 18px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:80;box-shadow:var(--shadow)}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="logo"><div class="mark">O+</div><div><b>Organiza<i>+</i></b><span>seu dia, resolvido</span></div></div>
+    <div class="nav">
+      <button id="prev">‹</button><button id="next">›</button>
+      <button id="btnToday" style="font-size:11px;font-weight:800;letter-spacing:.5px">HOJE</button>
+    </div>
+    <div class="period"><select id="selMonth"></select> <select id="selYear"></select></div>
+    <div class="chip-loc" id="chipLoc" title="Trocar cidade">📍 <b id="locLabel">definir local</b></div>
+    <div class="spacer"></div>
+    <div class="legend" id="legCat"></div>
+    <button class="iconbtn btnview" id="btnView" title="Mês / Lista">☰</button>
+    <button class="iconbtn" id="btnTheme" title="Tema claro/escuro">🌙</button>
+    <button class="iconbtn" id="btnExport" title="Backup">⭳</button>
+    <button class="iconbtn" id="btnImport" title="Restaurar">⭱</button>
+    <input type="file" id="fileImport" accept="application/json" style="display:none">
+  </div>
+
+  <div class="week-head" id="weekHead"></div>
+  <div class="grid" id="grid"></div>
+  <div class="mlist" id="mlist"></div>
+  <button class="fab" id="fab">+</button>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer">
+    <div class="dhead">
+      <div><div class="dt" id="dTitle"></div><div class="ds" id="dSub"></div><div class="dh" id="dHol"></div></div>
+      <button class="dclose" id="dClose">✕</button>
+    </div>
+    <div class="dbody">
+      <div class="addbox" id="addbox">
+        <input type="text" id="inpTask" placeholder="O que você precisa fazer? (Enter adiciona)" maxlength="140">
+        <div class="row">
+          <div class="seg prio" id="segPrio">
+            <button data-v="alta">Alta</button><button data-v="media" class="on">Média</button><button data-v="baixa">Baixa</button>
+          </div>
+          <input type="time" class="hora-inp" id="inpHora" title="Hora (opcional)">
+        </div>
+        <div class="catsel" id="catSel"></div>
+        <div class="smartchip" id="smartChip">🛒 Detectei compras — criar lista de compras junto?</div>
+        <button class="addbtn" id="btnAdd">+ Adicionar</button>
+        <button class="cancelbtn" id="btnCancel" style="display:none">✕ Cancelar edição</button>
+      </div>
+      <div class="dlist" id="dList"></div>
+    </div>
+    <div class="dfoot">
+      <button class="wabtn" id="btnWa">💬 Enviar dia pro WhatsApp</button>
+    </div>
+  </aside>
+
+  <!-- ONBOARDING -->
+  <div class="modal" id="mOnboard">
+    <div class="mcard">
+      <h2>Bem-vindo ao Organiza+ 👋</h2>
+      <div class="sub">Em 30 segundos seu calendário fica pronto: com os feriados do seu estado e da sua cidade já marcados.</div>
+      <div class="field"><label>Seu nome</label><input type="text" id="obNome" placeholder="Como te chamamos?"></div>
+      <div class="field"><label>Estado (UF)</label><select id="obUF"></select></div>
+      <div class="field"><label>Cidade</label><input type="text" id="obCidade" list="dlCidades" placeholder="Digite sua cidade"><datalist id="dlCidades"></datalist></div>
+      <div class="field"><label>WhatsApp p/ lembretes (opcional)</label><input type="text" id="obZap" placeholder="Ex.: 5567999999999"></div>
+      <button class="mbtn" id="obGo">Criar meu calendário →</button>
+    </div>
+  </div>
+
+  <!-- LISTA DE COMPRAS -->
+  <div class="modal" id="mLista">
+    <div class="mcard">
+      <h2 id="lsTitle">🛒 Lista de compras</h2>
+      <div class="sub">Marque o que já pegou. Salve como padrão pra nunca mais esquecer nada.</div>
+      <div id="lsItems"></div>
+      <div class="laddrow"><input type="text" id="lsNew" placeholder="Adicionar item…"><button id="lsAdd">+</button></div>
+      <button class="mbtn" id="lsSalvarPadrao">⭐ Salvar como minha lista padrão</button>
+      <button class="mghost" id="lsUsarPadrao">Usar minha lista padrão</button>
+      <button class="mghost" id="lsFechar">Fechar</button>
+    </div>
+  </div>
+
+  <div class="tip" id="tip"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+/* Organiza+ — dataset de feriados estaduais (27 UFs) e municipais (capitais + cidades-chave).
+   Pesquisado e VERIFICADO por workflow multi-agente (WebSearch + verificação cética), 01/07/2026.
+   Estrutura: uf: {'UF':[{d:'MM-DD'|rule:'pascoa+N'|'Ndom-M', n:nome, m:motivo}]}
+              mun: {'UF|Cidade':[...]}
+   Regras móveis: 'pascoa+8' = 8 dias após o Domingo de Páscoa; '2dom-10' = 2º domingo de outubro.
+   Notas: PR não tem feriado estadual em lei. MG/DF (21/04) e MT/RJ (20/11) coincidem com
+   feriado nacional — o app mostra o nacional. Feriados que a lei manda transferir de dia
+   (AC, SC, AL-Evangélico) são exibidos na data original, com a regra citada no motivo. */
+window.OP_DATASET = {
+  uf: {
+    'AC': [
+      { d: '01-23', n: 'Dia do Evangélico', m: 'Feriado estadual do Acre (Lei 1.538/2004). No AC, feriados no meio da semana são transferidos p/ sexta ou segunda (Lei 2.129/2009).' },
+      { d: '03-08', n: 'Dia da Mulher', m: 'O Acre é o único estado onde 8 de março é feriado (Lei 1.411/2001).' },
+      { d: '06-15', n: 'Aniversário do Acre', m: 'Elevação do Acre a estado (15/06/1962).' },
+      { d: '09-05', n: 'Dia da Amazônia', m: 'Celebra o bioma amazônico; feriado estadual do AC.' },
+      { d: '11-17', n: 'Tratado de Petrópolis', m: 'Incorporação do Acre ao Brasil (1903).' }
+    ],
+    'AL': [
+      { d: '06-24', n: 'São João', m: 'Festa junina; feriado estadual de Alagoas (Lei 5.508/1993).' },
+      { d: '06-29', n: 'São Pedro', m: 'Encerramento do ciclo junino; feriado estadual de AL (Lei 5.509/1993).' },
+      { d: '09-16', n: 'Emancipação de Alagoas', m: 'Data magna: separação de Pernambuco (1817).' },
+      { d: '11-30', n: 'Dia do Evangélico', m: 'Feriado estadual de AL (Lei 7.530/2013; se cai em ter/qui, muda p/ seg/sex).' }
+    ],
+    'AP': [
+      { d: '03-19', n: 'São José', m: 'Padroeiro do estado do Amapá; feriado estadual.' },
+      { d: '05-15', n: 'Dia de Cabralzinho', m: 'Herói da resistência à invasão francesa de 1895 (Lei 2.213/2017).' },
+      { d: '09-13', n: 'Criação do Amapá', m: 'Criação do Território Federal do Amapá (1943).' }
+    ],
+    'AM': [
+      { d: '09-05', n: 'Elevação do Amazonas', m: 'Elevação do Amazonas a província (1850).' },
+      { d: '12-08', n: 'N. Sra. da Conceição', m: 'Padroeira do estado do Amazonas (e de Manaus).' }
+    ],
+    'BA': [
+      { d: '07-02', n: 'Independência da Bahia', m: 'Data magna: expulsão das tropas portuguesas de Salvador (02/07/1823).' }
+    ],
+    'CE': [
+      { d: '03-25', n: 'Data Magna do Ceará', m: 'Primeira província a abolir a escravidão (25/03/1884). Obs.: São José (19/03) no CE é só ponto facultativo.' }
+    ],
+    'DF': [
+      { d: '04-21', n: 'Aniversário de Brasília', m: 'Fundação de Brasília (1960); coincide com Tiradentes.' },
+      { d: '11-30', n: 'Dia do Evangélico', m: 'Feriado distrital (Lei 963/1995).' }
+    ],
+    'ES': [
+      { rule: 'pascoa+8', n: 'N. Sra. da Penha', m: 'Padroeira do ES (Lei 11.010/2019). Data MÓVEL: segunda-feira 8 dias após a Páscoa.' }
+    ],
+    'GO': [
+      { d: '07-26', n: 'Fundação da Cidade de Goiás', m: 'Homenagem à antiga capital, Vila Boa (1727); feriado estadual (Lei 10.460/1988).' }
+    ],
+    'MA': [
+      { d: '07-28', n: 'Adesão do Maranhão', m: 'Data magna: adesão do Maranhão à Independência (1823).' }
+    ],
+    'MT': [
+      { d: '11-20', n: 'Consciência Negra', m: 'Feriado estadual do MT desde 2002; hoje coincide com o nacional.' }
+    ],
+    'MS': [
+      { d: '10-11', n: 'Criação de MS', m: 'Data magna: criação do estado de Mato Grosso do Sul (LC 31/1977).' }
+    ],
+    'MG': [
+      { d: '04-21', n: 'Data Magna de MG', m: 'Constituição mineira fixa 21/04 (Tiradentes) como data magna; coincide com o nacional.' }
+    ],
+    'PA': [
+      { d: '08-15', n: 'Adesão do Grão-Pará', m: 'Data magna do Pará: adesão à Independência (15/08/1823).' },
+      { rule: '2dom-10', n: 'Círio de Nazaré', m: 'Maior procissão religiosa do Brasil. Data MÓVEL: 2º domingo de outubro; feriado em todo o Pará.' }
+    ],
+    'PB': [
+      { d: '08-05', n: 'Fundação da Paraíba', m: 'Data magna (1585) e dia de N. Sra. das Neves, padroeira de João Pessoa.' }
+    ],
+    'PR': [],
+    'PE': [
+      { d: '03-06', n: 'Revolução Pernambucana', m: 'Data magna de PE (Lei 16.059/2017): revolução de 1817.' }
+    ],
+    'PI': [
+      { d: '10-19', n: 'Dia do Piauí', m: 'Adesão do Piauí à Independência (1822).' }
+    ],
+    'RJ': [
+      { d: '04-23', n: 'São Jorge', m: 'Feriado estadual do RJ (Lei 5.645/2010): santo de grande devoção popular.' },
+      { d: '11-20', n: 'Consciência Negra', m: 'Feriado estadual do RJ desde 2002; hoje coincide com o nacional.' }
+    ],
+    'RN': [
+      { d: '10-03', n: 'Mártires de Cunhaú e Uruaçu', m: 'Memória dos primeiros mártires do Brasil (1645), canonizados em 2017.' }
+    ],
+    'RS': [
+      { d: '09-20', n: 'Revolução Farroupilha', m: 'Data magna do RS (Dia do Gaúcho): início da Farroupilha (1835).' }
+    ],
+    'RO': [
+      { d: '01-04', n: 'Criação de Rondônia', m: 'Data magna: instalação do estado (04/01/1982).' }
+    ],
+    'RR': [
+      { d: '10-05', n: 'Criação de Roraima', m: 'Elevação a estado pela Constituição de 1988.' }
+    ],
+    'SC': [
+      { d: '08-11', n: 'Dia de Santa Catarina', m: 'Data magna de SC (1738). Por lei, a folga é transferida p/ o domingo seguinte quando cai em dia útil.' }
+    ],
+    'SP': [
+      { d: '07-09', n: 'Revolução de 1932', m: 'Data magna de SP (Lei 9.497/1997): Revolução Constitucionalista.' }
+    ],
+    'SE': [
+      { d: '07-08', n: 'Emancipação de Sergipe', m: 'Data magna: emancipação de Sergipe da Bahia (1820).' }
+    ],
+    'TO': [
+      { d: '10-05', n: 'Criação do Tocantins', m: 'Único feriado estadual do TO (Lei 98/1989): criação do estado em 1988.' }
+    ]
+  },
+  mun: {
+    'AC|Rio Branco': [{ d: '12-28', n: 'Aniv. Rio Branco', m: 'Fundação da cidade (1882).' }],
+    'AL|Maceió': [{ d: '08-27', n: 'N. Sra. dos Prazeres', m: 'Padroeira de Maceió (Lei 1.391/67).' }],
+    'AP|Macapá': [{ d: '02-04', n: 'Aniv. Macapá', m: 'Instalação da Vila de São José de Macapá (1758).' }],
+    'AM|Manaus': [{ d: '10-24', n: 'Aniv. Manaus', m: 'Elevação de Manaus a cidade (1848).' }],
+    'BA|Salvador': [{ d: '12-08', n: 'N. Sra. da Conceição da Praia', m: 'Padroeira de Salvador e da Bahia (Lei 1.997/1967).' }],
+    'CE|Fortaleza': [{ d: '08-15', n: 'N. Sra. da Assunção', m: 'Padroeira de Fortaleza (Lei 8.796/2003).' }],
+    'ES|Vitória': [{ d: '09-08', n: 'N. Sra. da Vitória', m: 'Padroeira e aniversário de Vitória (1551).' }],
+    'GO|Goiânia': [
+      { d: '05-24', n: 'N. Sra. Auxiliadora', m: 'Padroeira de Goiânia (Leis 9.093/1995 e 9.335/1996).' },
+      { d: '10-24', n: 'Aniv. Goiânia', m: 'Pedra fundamental da cidade (1933).' }
+    ],
+    'MA|São Luís': [{ d: '09-08', n: 'Aniv. São Luís', m: 'Fundação da cidade (1612) e Natividade de N. Senhora.' }],
+    'MT|Cuiabá': [{ d: '04-08', n: 'Aniv. Cuiabá', m: 'Fundação de Cuiabá (1719).' }],
+    'MS|Campo Grande': [
+      { d: '06-13', n: 'Santo Antônio', m: 'Padroeiro oficial de Campo Grande; feriado municipal em lei.' },
+      { d: '08-26', n: 'Aniv. Campo Grande', m: 'Fundação da cidade (1899).' }
+    ],
+    'MG|Belo Horizonte': [{ d: '08-15', n: 'Assunção de N. Senhora', m: 'Padroeira N. Sra. da Boa Viagem (Lei 1.327/1967).' }],
+    'PA|Belém': [{ d: '01-12', n: 'Aniv. Belém', m: 'Fundação de Belém (1616).' }],
+    'PR|Curitiba': [{ d: '09-08', n: 'N. Sra. da Luz dos Pinhais', m: 'Padroeira de Curitiba; feriado municipal desde 1967.' }],
+    'PE|Recife': [{ d: '07-16', n: 'N. Sra. do Carmo', m: 'Padroeira do Recife (Lei 9.777/1967).' }],
+    'PI|Teresina': [
+      { d: '08-16', n: 'Aniv. Teresina', m: 'Fundação da capital (1852).' },
+      { d: '12-08', n: 'N. Sra. da Conceição', m: 'Feriado municipal em Teresina.' }
+    ],
+    'RJ|Rio de Janeiro': [{ d: '01-20', n: 'São Sebastião', m: 'Padroeiro da cidade do Rio de Janeiro (Lei Orgânica).' }],
+    'RN|Natal': [
+      { d: '01-06', n: 'Santos Reis', m: 'Tradição fundadora de Natal (Forte dos Reis Magos).' },
+      { d: '11-21', n: 'N. Sra. da Apresentação', m: 'Padroeira de Natal.' }
+    ],
+    'RS|Porto Alegre': [{ d: '02-02', n: 'N. Sra. dos Navegantes', m: 'Padroeira de Porto Alegre, consagrada também a Iemanjá (Lei 4.453/1978).' }],
+    'RO|Porto Velho': [
+      { d: '01-24', n: 'Instalação de Porto Velho', m: 'Instalação do município (1915).' },
+      { d: '05-24', n: 'N. Sra. Auxiliadora', m: 'Padroeira de Porto Velho (Lei 190/1980).' },
+      { d: '10-02', n: 'Criação de Porto Velho', m: 'Criação do município (1914), ligada à ferrovia Madeira-Mamoré.' }
+    ],
+    'RR|Boa Vista': [{ d: '07-09', n: 'Aniv. Boa Vista', m: 'Fundação da Vila de Boa Vista (1890), Lei 043/1994.' }],
+    'SC|Florianópolis': [{ d: '03-23', n: 'Aniv. Florianópolis', m: 'Elevação de N. Sra. do Desterro a vila (1726), Lei 832/67.' }],
+    'SP|São Paulo': [{ d: '01-25', n: 'Aniv. São Paulo', m: 'Fundação da cidade (1554), dia da Conversão de São Paulo.' }],
+    'SE|Aracaju': [
+      { d: '03-17', n: 'Aniv. Aracaju', m: 'Fundação da capital (1855).' },
+      { d: '12-08', n: 'N. Sra. da Conceição', m: 'Padroeira de Aracaju.' }
+    ],
+    'TO|Palmas': [
+      { d: '03-19', n: 'São José', m: 'Padroeiro de Palmas.' },
+      { d: '05-20', n: 'Aniv. Palmas', m: 'Fundação da capital (1989), Lei 108/1991.' }
+    ],
+    'SP|São José dos Campos': [
+      { d: '03-19', n: 'Dia de São José', m: 'Padroeiro que dá nome à cidade (Lei 8.821/2012).' },
+      { d: '07-27', n: 'Aniv. São José dos Campos', m: 'Elevação do município (1767).' }
+    ]
+  }
+};
+
+</script>
+<script>
+(function(){
+"use strict";
+var KEY='organizaplus_v1';
+var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var WD=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+var WD_FULL=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+var PRIOS={alta:{label:'Alta',rank:0,color:'#ef4d4d'},media:{label:'Média',rank:1,color:'#e5a13a'},baixa:{label:'Baixa',rank:2,color:'#27ae60'}};
+var CATS={empresa:{label:'Empresa',color:'#0aa2b8'},particular:{label:'Particular',color:'#27ae60'},
+          financeiro:{label:'Financeiro',color:'#e5a13a'},familia:{label:'Família',color:'#e0389b'},
+          saude:{label:'Saúde',color:'#7c5cfc'},outro:{label:'Outro',color:'#8a90a0'}};
+var UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+
+/* ============ FERIADOS ============ */
+var NAC=[
+ {d:'01-01',n:'Ano Novo',m:'Confraternização Universal.'},
+ {d:'04-21',n:'Tiradentes',m:'Execução de Tiradentes (1792).'},
+ {d:'05-01',n:'Dia do Trabalho',m:'Dia do Trabalhador.'},
+ {d:'09-07',n:'Independência',m:'Independência do Brasil (1822).'},
+ {d:'10-12',n:'N. Sra. Aparecida',m:'Padroeira do Brasil.'},
+ {d:'11-02',n:'Finados',m:'Dia de Finados.'},
+ {d:'11-15',n:'Proclamação da República',m:'Proclamação da República (1889).'},
+ {d:'11-20',n:'Consciência Negra',m:'Zumbi dos Palmares — nacional desde 2024.'},
+ {d:'12-25',n:'Natal',m:'Natal.'}
+];
+/* FERIADOS_UF / FERIADOS_MUN: dataset injetável (window.OP_DATASET) — placeholder mínimo aqui */
+var FERIADOS_UF={
+ 'SP':[{d:'07-09',n:'Revolução de 1932',m:'Data Magna de São Paulo.'}],
+ 'MS':[{d:'10-11',n:'Criação de MS',m:'Data Magna de Mato Grosso do Sul (1977).'}],
+ 'RJ':[{d:'04-23',n:'São Jorge',m:'Padroeiro do estado do Rio de Janeiro.'}]
+};
+var FERIADOS_MUN={
+ 'MS|Campo Grande':[{d:'08-26',n:'Aniv. Campo Grande',m:'Fundação de Campo Grande (1899).'},{d:'06-13',n:'Santo Antônio',m:'Padroeiro de Campo Grande (na prática, facultativo).'}],
+ 'SP|São José dos Campos':[{d:'07-27',n:'Aniv. São José dos Campos',m:'Elevação a vila (1767).'},{d:'03-19',n:'Dia de São José',m:'Padroeiro da cidade.'}]
+};
+if(window.OP_DATASET){ FERIADOS_UF=Object.assign(FERIADOS_UF,window.OP_DATASET.uf||{}); FERIADOS_MUN=Object.assign(FERIADOS_MUN,window.OP_DATASET.mun||{}); }
+var _mv={};
+function pascoa(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,mm=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*mm+114)/31),da=((h+l-7*mm+114)%31)+1;return new Date(y,mo-1,da);}
+function moveis(y){ if(_mv[y])return _mv[y]; var e=pascoa(y),o={};
+  function put(off,n,m){var d=new Date(e);d.setDate(d.getDate()+off);o[String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')]={n:n,r:'Nacional · Brasil',m:m};}
+  put(-2,'Sexta-feira Santa','Paixão de Cristo (móvel).'); put(-47,'Carnaval','Terça de Carnaval (facultativo nacional).'); put(60,'Corpus Christi','Corpus Christi (facultativo na maioria).');
+  _mv[y]=o; return o; }
+function normCity(s){return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+function resolveHolDate(item,y){
+  if(item.d) return item.d;
+  if(item.rule){
+    var pm=item.rule.match(/^pascoa([+-]\d+)$/);
+    if(pm){var e=pascoa(y);e.setDate(e.getDate()+parseInt(pm[1],10));return String(e.getMonth()+1).padStart(2,'0')+'-'+String(e.getDate()).padStart(2,'0');}
+    var dm=item.rule.match(/^(\d)dom-(\d{1,2})$/); /* Nº domingo do mês */
+    if(dm){var n=+dm[1],mo=+dm[2]-1;var dt=new Date(y,mo,1);var off=(7-dt.getDay())%7;var day=1+off+(n-1)*7;return String(mo+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');}
+  }
+  return null;
+}
+function feriado(y,m,d){
+  var key=String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  var mv=moveis(y)[key]; if(mv)return mv;
+  for(var i=0;i<NAC.length;i++) if(NAC[i].d===key) return {n:NAC[i].n,r:'Nacional · Brasil',m:NAC[i].m};
+  var uf=cfg.uf||''; var lst=FERIADOS_UF[uf]||[];
+  for(var j=0;j<lst.length;j++) if(resolveHolDate(lst[j],y)===key) return {n:lst[j].n,r:'Estadual · '+uf,m:lst[j].m};
+  var ck=null, cn=normCity(cfg.cidade);
+  for(var mk in FERIADOS_MUN){ var p=mk.split('|'); if(p[0]===uf && normCity(p[1])===cn){ ck=mk; break; } }
+  if(ck){ var ml=FERIADOS_MUN[ck]; for(var q=0;q<ml.length;q++) if(resolveHolDate(ml[q],y)===key) return {n:ml[q].n,r:'Municipal · '+cfg.cidade+'/'+uf,m:ml[q].m}; }
+  var cust=(state.customHol||[]); for(var w=0;w<cust.length;w++) if(cust[w].d===key) return {n:cust[w].n,r:'Personalizado',m:cust[w].m||'Adicionado por você.'};
+  return null;
+}
+
+/* ============ ESTADO ============ */
+var state={tasks:{},customHol:[],listaPadrao:['Arroz','Feijão','Leite','Ovos','Pão','Frutas','Carne','Café']};
+var cfg={nome:'',uf:'',cidade:'',zap:'',theme:'light'};
+var now=new Date(); var view={y:now.getFullYear(),m:now.getMonth()};
+var cur={date:null,prio:'media',cat:'particular',editId:null};
+var SMART_RX=/(mercado|compras|supermercado|feira|farm[aá]cia|padaria|a[çc]ougue|atacad)/i;
+
+function load(){ try{var r=localStorage.getItem(KEY); if(r){var o=JSON.parse(r); state=o.state||state; cfg=Object.assign(cfg,o.cfg||{});}}catch(e){} }
+function save(){ try{localStorage.setItem(KEY,JSON.stringify({state:state,cfg:cfg}));}catch(e){toast('⚠ Não consegui salvar');} }
+function key(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function dayList(k){var a=(state.tasks[k]||[]).slice();a.sort(function(x,y){var p=PRIOS[x.prio].rank-PRIOS[y.prio].rank;if(p)return p;var hx=x.hora||'99:99',hy=y.hora||'99:99';if(hx!==hy)return hx<hy?-1:1;return (x.ord||0)-(y.ord||0);});return a;}
+
+/* ============ CHROME ============ */
+function initChrome(){
+  var sm=document.getElementById('selMonth'); MESES.forEach(function(n,i){var o=document.createElement('option');o.value=i;o.textContent=n;sm.appendChild(o);});
+  var sy=document.getElementById('selYear'); for(var y=now.getFullYear()-1;y<=now.getFullYear()+4;y++){var o2=document.createElement('option');o2.value=y;o2.textContent=y;sy.appendChild(o2);}
+  sm.onchange=function(){view.m=+sm.value;render();}; sy.onchange=function(){view.y=+sy.value;render();};
+  var wh=document.getElementById('weekHead'); WD.forEach(function(d,i){var el=document.createElement('div');el.className='wh'+(i===0?' sun':'');el.textContent=d;wh.appendChild(el);});
+  var lc=document.getElementById('legCat'); for(var c in CATS){var s=document.createElement('span');s.className='lg';s.innerHTML='<i style="background:'+CATS[c].color+'"></i>'+CATS[c].label;lc.appendChild(s);}
+  var cs=document.getElementById('catSel');
+  for(var ck in CATS){(function(ck){var b=document.createElement('button');b.dataset.v=ck;
+    b.innerHTML='<span class="dot" style="background:'+CATS[ck].color+'"></span>'+CATS[ck].label;
+    if(ck===cur.cat){b.classList.add('on');b.style.background=CATS[ck].color;}
+    b.onclick=function(){cur.cat=ck;[].forEach.call(cs.children,function(x){x.classList.remove('on');x.style.background='';});b.classList.add('on');b.style.background=CATS[ck].color;};
+    cs.appendChild(b);})(ck);}
+  var sp=document.getElementById('segPrio');
+  [].forEach.call(sp.children,function(b){b.onclick=function(){cur.prio=b.dataset.v;[].forEach.call(sp.children,function(x){x.classList.remove('on');});b.classList.add('on');};});
+  var ob=document.getElementById('obUF'); UFS.forEach(function(u){var o=document.createElement('option');o.value=u;o.textContent=u;ob.appendChild(o);});
+  var dl=document.getElementById('dlCidades');
+  ['Campo Grande','São José dos Campos','São Paulo','Rio de Janeiro','Belo Horizonte','Curitiba','Porto Alegre','Florianópolis','Brasília','Goiânia','Cuiabá','Salvador','Recife','Fortaleza','Manaus','Belém'].forEach(function(c){var o=document.createElement('option');o.value=c;dl.appendChild(o);});
+  applyTheme();
+}
+function applyTheme(){ document.documentElement.setAttribute('data-theme',cfg.theme==='dark'?'dark':'light'); document.getElementById('btnTheme').textContent=cfg.theme==='dark'?'☀️':'🌙'; }
+function locLabel(){ document.getElementById('locLabel').textContent = cfg.cidade? (cfg.cidade+' · '+cfg.uf) : 'definir local'; }
+
+/* ============ RENDER ============ */
+function render(){
+  document.getElementById('selMonth').value=view.m; document.getElementById('selYear').value=view.y;
+  renderGrid(); renderMobile();
+}
+function cellTasksHtml(list,max){
+  var h='';
+  list.slice(0,max).forEach(function(t){
+    h+='<div class="task p-'+t.prio+(t.done?' done':'')+'"><span class="dot" style="background:'+CATS[t.cat].color+'"></span>'+(t.hora?'<span class="th">'+t.hora+'</span>':'')+'<span class="ttxt">'+esc(t.text)+'</span>'+(t.lista?'<span title="lista">🛒</span>':'')+'</div>';
+  });
+  if(list.length>max) h+='<div class="more">+ '+(list.length-max)+' mais…</div>';
+  return h;
+}
+function renderGrid(){
+  var grid=document.getElementById('grid'); grid.innerHTML='';
+  var first=new Date(view.y,view.m,1); var startCol=first.getDay(); /* domingo-first */
+  var dim=new Date(view.y,view.m+1,0).getDate(); var dayNo=1-startCol;
+  for(var i=0;i<42;i++,dayNo++){
+    var c=document.createElement('div');
+    if(dayNo<1||dayNo>dim){c.className='cell blank';grid.appendChild(c);continue;}
+    var k=key(view.y,view.m,dayNo);
+    var isToday=(view.y===now.getFullYear()&&view.m===now.getMonth()&&dayNo===now.getDate());
+    var hol=feriado(view.y,view.m,dayNo);
+    var isSun=(i%7===0);
+    c.className='cell'+(isSun?' sun':'')+(isToday?' today':'')+(hol?' holiday':'');
+    var list=dayList(k);
+    var dots='';
+    if(list.length){dots='<div class="cdots">'+list.slice(0,4).map(function(t){return '<i style="background:'+CATS[t.cat].color+'"></i>';}).join('')+(list.length>4?'<b>+'+(list.length-4)+'</b>':'')+'</div>';}
+    c.innerHTML='<div class="chead"><div class="daynum">'+dayNo+'</div></div>'+(hol?'<div class="hol">'+esc(hol.n)+'</div>':'')+dots+'<div class="tasks">'+cellTasksHtml(list,4)+'</div>';
+    (function(k){c.onclick=function(){openDay(k);};})(k);
+    if(hol){(function(h){c.addEventListener('mouseenter',function(e){showTip(e,h);});c.addEventListener('mousemove',moveTip);c.addEventListener('mouseleave',hideTip);})(hol);}
+    grid.appendChild(c);
+  }
+}
+function renderMobile(){
+  var ml=document.getElementById('mlist'); ml.innerHTML='';
+  var dim=new Date(view.y,view.m+1,0).getDate();
+  for(var d=1;d<=dim;d++){
+    var k=key(view.y,view.m,d);
+    var list=dayList(k); var hol=feriado(view.y,view.m,d);
+    var isToday=(view.y===now.getFullYear()&&view.m===now.getMonth()&&d===now.getDate());
+    if(!list.length && !hol && !isToday) {
+      // dias vazios ficam compactos mas visíveis
+    }
+    var wd=new Date(view.y,view.m,d).getDay();
+    var el=document.createElement('div');
+    el.className='mday'+(hol?' holiday':'')+(isToday?' today':'');
+    el.innerHTML='<div class="mh"><div class="mnum">'+d+'</div><div><div class="mwd">'+WD_FULL[wd]+'</div>'+(hol?'<div class="mhol">🗓️ '+esc(hol.n)+' <span style="font-weight:600;color:var(--mut)">('+esc(hol.r)+')</span></div>':'')+'</div></div>'+cellTasksHtml(list,8);
+    (function(k){el.onclick=function(){openDay(k);};})(k);
+    ml.appendChild(el);
+    if(isToday) setTimeout(function(){el.scrollIntoView({block:'center'});},50);
+  }
+}
+
+/* ============ DRAWER ============ */
+function openDay(k){
+  cur.date=k; endEdit();
+  var p=k.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]);
+  document.getElementById('dTitle').textContent=(+p[2])+' de '+MESES[+p[1]-1];
+  document.getElementById('dSub').textContent=WD_FULL[dt.getDay()]+' · '+p[0];
+  var hol=feriado(+p[0],+p[1]-1,+p[2]);
+  document.getElementById('dHol').textContent=hol?('🗓️ '+hol.n+' — '+hol.r):'';
+  document.getElementById('inpTask').value=''; document.getElementById('inpHora').value='';
+  renderDrawer();
+  document.getElementById('scrim').classList.add('on'); document.getElementById('drawer').classList.add('on');
+  if(window.innerWidth>760) setTimeout(function(){document.getElementById('inpTask').focus();},250);
+}
+function closeDay(){document.getElementById('scrim').classList.remove('on');document.getElementById('drawer').classList.remove('on');}
+function renderDrawer(){
+  var k=cur.date,list=dayList(k),dl=document.getElementById('dList');
+  if(!list.length){dl.innerHTML='<div class="empty">Nada por aqui ainda.<br>Adicione o primeiro compromisso ☝️</div>';}
+  else{
+    dl.innerHTML='';
+    list.forEach(function(t){
+      var el=document.createElement('div');el.className='di p-'+t.prio+(t.done?' done':'');
+      var listaTag=t.lista?'<span class="tag lista" data-a="lista">🛒 lista ('+t.lista.filter(function(i){return !i.ok;}).length+' faltam)</span>':'';
+      var horaTag=t.hora?'<span class="tag hora">⏰ '+t.hora+'</span>':'';
+      el.innerHTML='<div class="chk">✓</div><div class="dii"><div class="dx">'+esc(t.text)+'</div>'+
+        '<div class="dtags"><span class="tag prio" style="color:'+PRIOS[t.prio].color+';border-color:'+PRIOS[t.prio].color+'">'+PRIOS[t.prio].label+'</span>'+
+        '<span class="tag" style="background:'+CATS[t.cat].color+'22;color:'+CATS[t.cat].color+'">'+CATS[t.cat].label+'</span>'+horaTag+listaTag+'</div></div>'+
+        '<div class="acts"><button data-a="edit" title="Editar">✎</button><button data-a="del" title="Excluir">🗑</button></div>';
+      el.querySelector('.chk').onclick=function(ev){ev.stopPropagation();t.done=!t.done;save();renderDrawer();render();};
+      el.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();
+        var a=b.dataset.a;
+        if(a==='del'){state.tasks[k]=(state.tasks[k]||[]).filter(function(x){return x.id!==t.id;});if(!state.tasks[k].length)delete state.tasks[k];save();renderDrawer();render();}
+        else if(a==='edit'){editTask(k,t.id);}
+        else if(a==='lista'){openLista(k,t.id);}
+      };});
+      dl.appendChild(el);
+    });
+  }
+}
+var smartPending=false;
+document.getElementById('inpTask').addEventListener('input',function(){
+  var on=SMART_RX.test(this.value);
+  document.getElementById('smartChip').classList.toggle('on',on);
+  if(!on) smartPending=false;
+});
+document.getElementById('smartChip').onclick=function(){smartPending=!smartPending;this.style.opacity=smartPending?1:.6;this.textContent=smartPending?'🛒 Lista será criada junto ✓':'🛒 Detectei compras — criar lista de compras junto?';};
+function addTask(){
+  var inp=document.getElementById('inpTask'),txt=inp.value.trim();if(!txt)return;
+  var hora=document.getElementById('inpHora').value||null;
+  var k=cur.date;if(!state.tasks[k])state.tasks[k]=[];
+  if(cur.editId){
+    (state.tasks[k]||[]).forEach(function(t){if(t.id===cur.editId){t.text=txt;t.prio=cur.prio;t.cat=cur.cat;t.hora=hora;}});
+    endEdit();toast('Editado ✓');
+  }else{
+    var mx=state.tasks[k].reduce(function(a,x){return Math.max(a,x.ord||0);},0);
+    var nt={id:uid(),text:txt,prio:cur.prio,cat:cur.cat,hora:hora,done:false,ord:mx+1};
+    var wantLista=smartPending||SMART_RX.test(txt);
+    if(wantLista){nt.lista=(state.listaPadrao||[]).map(function(i){return {t:i,ok:false};});}
+    state.tasks[k].push(nt);
+    if(wantLista){save();renderDrawer();render();inp.value='';openLista(k,nt.id);return;}
+  }
+  save();inp.value='';document.getElementById('inpHora').value='';document.getElementById('smartChip').classList.remove('on');smartPending=false;renderDrawer();render();
+}
+function editTask(k,id){
+  var t=(state.tasks[k]||[]).filter(function(x){return x.id===id;})[0];if(!t)return;
+  cur.editId=id;cur.prio=t.prio;cur.cat=t.cat;
+  document.getElementById('inpTask').value=t.text;document.getElementById('inpHora').value=t.hora||'';
+  [].forEach.call(document.getElementById('segPrio').children,function(b){b.classList.toggle('on',b.dataset.v===t.prio);});
+  [].forEach.call(document.getElementById('catSel').children,function(b){var on=b.dataset.v===t.cat;b.classList.toggle('on',on);b.style.background=on?CATS[t.cat].color:'';});
+  document.getElementById('btnAdd').textContent='✓ Salvar alteração';document.getElementById('btnCancel').style.display='block';
+  document.getElementById('addbox').classList.add('editing');
+}
+function endEdit(){cur.editId=null;document.getElementById('btnAdd').textContent='+ Adicionar';document.getElementById('btnCancel').style.display='none';document.getElementById('addbox').classList.remove('editing');}
+
+/* ============ LISTA DE COMPRAS ============ */
+var lsCtx=null;
+function openLista(k,id){
+  var t=(state.tasks[k]||[]).filter(function(x){return x.id===id;})[0];if(!t)return;
+  if(!t.lista)t.lista=[];
+  lsCtx={k:k,id:id};
+  document.getElementById('lsTitle').textContent='🛒 '+t.text;
+  renderLista();
+  document.getElementById('mLista').classList.add('on');
+}
+function renderLista(){
+  var t=(state.tasks[lsCtx.k]||[]).filter(function(x){return x.id===lsCtx.id;})[0];if(!t)return;
+  var box=document.getElementById('lsItems');box.innerHTML='';
+  t.lista.forEach(function(it,i){
+    var el=document.createElement('div');el.className='litem'+(it.ok?' done':'');
+    el.innerHTML='<input type="checkbox"'+(it.ok?' checked':'')+'><span>'+esc(it.t)+'</span><button>🗑</button>';
+    el.querySelector('input').onchange=function(){it.ok=this.checked;save();renderLista();renderDrawer();render();};
+    el.querySelector('button').onclick=function(){t.lista.splice(i,1);save();renderLista();renderDrawer();render();};
+    box.appendChild(el);
+  });
+}
+document.getElementById('lsAdd').onclick=addLsItem;
+document.getElementById('lsNew').addEventListener('keydown',function(e){if(e.key==='Enter')addLsItem();});
+function addLsItem(){
+  var v=document.getElementById('lsNew').value.trim();if(!v||!lsCtx)return;
+  var t=(state.tasks[lsCtx.k]||[]).filter(function(x){return x.id===lsCtx.id;})[0];
+  t.lista.push({t:v,ok:false});document.getElementById('lsNew').value='';save();renderLista();renderDrawer();render();
+}
+document.getElementById('lsSalvarPadrao').onclick=function(){
+  var t=(state.tasks[lsCtx.k]||[]).filter(function(x){return x.id===lsCtx.id;})[0];if(!t)return;
+  state.listaPadrao=t.lista.map(function(i){return i.t;});save();toast('⭐ Lista padrão salva — vou lembrar dela nas próximas!');
+};
+document.getElementById('lsUsarPadrao').onclick=function(){
+  var t=(state.tasks[lsCtx.k]||[]).filter(function(x){return x.id===lsCtx.id;})[0];if(!t)return;
+  (state.listaPadrao||[]).forEach(function(i){if(!t.lista.some(function(x){return x.t.toLowerCase()===i.toLowerCase();}))t.lista.push({t:i,ok:false});});
+  save();renderLista();toast('Itens da lista padrão adicionados ✓');
+};
+document.getElementById('lsFechar').onclick=function(){document.getElementById('mLista').classList.remove('on');};
+
+/* ============ WHATSAPP ============ */
+document.getElementById('btnWa').onclick=function(){
+  var k=cur.date;if(!k)return;
+  var p=k.split('-');var list=dayList(k);
+  var hol=feriado(+p[0],+p[1]-1,+p[2]);
+  var lines=['🗓️ *Organiza+ — '+p[2]+'/'+p[1]+'/'+p[0]+'*'];
+  if(hol)lines.push('🎌 Feriado: '+hol.n+' ('+hol.r+')');
+  if(!list.length)lines.push('Nenhum compromisso.');
+  list.forEach(function(t){
+    var pi=t.prio==='alta'?'🔴':(t.prio==='media'?'🟡':'🟢');
+    lines.push(pi+' '+(t.hora?t.hora+' — ':'')+t.text+(t.done?' ✅':''));
+    if(t.lista&&t.lista.length){var falta=t.lista.filter(function(i){return !i.ok;}).map(function(i){return i.t;});if(falta.length)lines.push('   🛒 faltam: '+falta.join(', '));}
+  });
+  var url='https://wa.me/'+(cfg.zap?cfg.zap.replace(/\D/g,''):'')+'?text='+encodeURIComponent(lines.join('\n'));
+  window.open(url,'_blank');
+};
+
+/* ============ LEMBRETES (com o app aberto) ============ */
+function checkReminders(){
+  if(!('Notification' in window))return;
+  var t=new Date();var k=key(t.getFullYear(),t.getMonth(),t.getDate());
+  var hhmm=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+  (state.tasks[k]||[]).forEach(function(x){
+    if(x.hora===hhmm&&!x.done&&!x._notified){
+      x._notified=true;
+      if(Notification.permission==='granted')new Notification('Organiza+ ⏰ '+x.hora,{body:x.text});
+      toast('⏰ '+x.hora+' — '+x.text);
+    }
+  });
+}
+setInterval(checkReminders,30000);
+
+/* ============ TOOLTIP / TOAST ============ */
+var tipEl=document.getElementById('tip');
+function showTip(e,h){tipEl.innerHTML='<div class="tn">🗓️ '+esc(h.n)+'</div><div class="tr">'+esc(h.r)+'</div><div class="td">'+esc(h.m)+'</div>';tipEl.classList.add('on');moveTip(e);}
+function moveTip(e){var x=e.clientX+14,y=e.clientY+16,w=tipEl.offsetWidth,hh=tipEl.offsetHeight;if(x+w>window.innerWidth-8)x=e.clientX-w-14;if(y+hh>window.innerHeight-8)y=e.clientY-hh-16;tipEl.style.left=x+'px';tipEl.style.top=y+'px';}
+function hideTip(){tipEl.classList.remove('on');}
+var tmr;function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tmr);tmr=setTimeout(function(){t.classList.remove('on');},2600);}
+
+/* ============ ONBOARDING ============ */
+function maybeOnboard(){
+  if(cfg.uf&&cfg.cidade){locLabel();return;}
+  document.getElementById('mOnboard').classList.add('on');
+}
+document.getElementById('obGo').onclick=function(){
+  cfg.nome=document.getElementById('obNome').value.trim();
+  cfg.uf=document.getElementById('obUF').value;
+  cfg.cidade=document.getElementById('obCidade').value.trim();
+  cfg.zap=document.getElementById('obZap').value.trim();
+  if(!cfg.cidade){toast('Digite sua cidade 😉');return;}
+  save();locLabel();document.getElementById('mOnboard').classList.remove('on');render();
+  toast('Pronto'+(cfg.nome?', '+cfg.nome:'')+'! Feriados de '+cfg.cidade+'/'+cfg.uf+' já no seu calendário 🎉');
+  if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+};
+document.getElementById('chipLoc').onclick=function(){
+  document.getElementById('obNome').value=cfg.nome;document.getElementById('obUF').value=cfg.uf||'MS';
+  document.getElementById('obCidade').value=cfg.cidade;document.getElementById('obZap').value=cfg.zap;
+  document.getElementById('mOnboard').classList.add('on');
+};
+
+/* ============ WIRE ============ */
+function step(d){view.m+=d;if(view.m<0){view.m=11;view.y--;}if(view.m>11){view.m=0;view.y++;}render();}
+document.getElementById('prev').onclick=function(){step(-1);};
+document.getElementById('next').onclick=function(){step(1);};
+document.getElementById('btnToday').onclick=function(){view.y=now.getFullYear();view.m=now.getMonth();render();};
+document.getElementById('dClose').onclick=closeDay;
+document.getElementById('scrim').onclick=closeDay;
+document.getElementById('btnAdd').onclick=addTask;
+document.getElementById('btnCancel').onclick=endEdit;
+document.getElementById('inpTask').addEventListener('keydown',function(e){if(e.key==='Enter')addTask();});
+document.getElementById('fab').onclick=function(){openDay(key(now.getFullYear(),now.getMonth(),now.getDate()));};
+document.getElementById('btnTheme').onclick=function(){cfg.theme=cfg.theme==='dark'?'light':'dark';save();applyTheme();};
+function applyView(){var v=cfg.view==='lista'?'lista':'mes';document.body.dataset.view=v;document.getElementById('btnView').textContent=v==='lista'?'▦':'☰';document.getElementById('btnView').title=v==='lista'?'Ver mês inteiro':'Ver em lista';}
+document.getElementById('btnView').onclick=function(){cfg.view=(cfg.view==='lista'?'mes':'lista');save();applyView();render();};
+document.getElementById('btnExport').onclick=function(){
+  var blob=new Blob([JSON.stringify({state:state,cfg:cfg},null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='organizaplus-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('Backup baixado ✓');
+};
+document.getElementById('btnImport').onclick=function(){document.getElementById('fileImport').click();};
+document.getElementById('fileImport').onchange=function(e){
+  var f=e.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var d=JSON.parse(r.result);if(d.state){state=d.state;cfg=Object.assign(cfg,d.cfg||{});save();applyTheme();locLabel();render();toast('Backup restaurado ✓');}else toast('Arquivo inválido');}catch(err){toast('Arquivo inválido');}};
+  r.readAsText(f);e.target.value='';
+};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeDay();document.getElementById('mLista').classList.remove('on');}});
+
+load();initChrome();locLabel();applyView();maybeOnboard();render();
+})();
+</script>
+</body>
+</html>
